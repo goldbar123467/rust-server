@@ -1,0 +1,58 @@
+# Rust Server - Hetzner Cloud Configuration
+# Copy this file to terraform.tfvars and fill in your values
+# NEVER commit terraform.tfvars to version control!
+
+#-------------------------------------------------------------------------------
+# Required: Hetzner Cloud API Token
+# Get from: https://console.hetzner.cloud/ → Project → Security → API Tokens
+#-------------------------------------------------------------------------------
+hcloud_token = "your-hetzner-api-token-here"
+
+#-------------------------------------------------------------------------------
+# Required: SSH Public Key
+# Usually found at: ~/.ssh/id_rsa.pub or ~/.ssh/id_ed25519.pub
+#-------------------------------------------------------------------------------
+ssh_public_key = "ssh-rsa AAAA... your-email@example.com"
+
+#-------------------------------------------------------------------------------
+# Required: RCON Password (minimum 8 characters)
+#-------------------------------------------------------------------------------
+rcon_password = "YourSecureRconPassword123!"
+
+#-------------------------------------------------------------------------------
+# Security: Admin IPs (HIGHLY RECOMMENDED to restrict)
+# Only these IPs can SSH and use RCON
+# Format: ["YOUR_IP/32"] for single IP, or ["IP1/32", "IP2/32"] for multiple
+#-------------------------------------------------------------------------------
+admin_ips = ["0.0.0.0/0", "::/0"]  # WARNING: Open to all - restrict this!
+# admin_ips = ["203.0.113.50/32"]  # Example: Single IP
+# admin_ips = ["203.0.113.0/24"]   # Example: IP range
+
+#-------------------------------------------------------------------------------
+# Server Configuration
+#-------------------------------------------------------------------------------
+server_name = "rust-01"
+server_type = "cpx41"  # cpx41 (8 vCPU, 16GB) or cpx51 (16 vCPU, 32GB)
+
+# Location options:
+# - ash: Ashburn, VA (US East) - Best for US East Coast
+# - hil: Hillsboro, OR (US West) - Best for US West Coast
+# - fsn1: Falkenstein, Germany (EU)
+# - nbg1: Nuremberg, Germany (EU)
+# - hel1: Helsinki, Finland (EU/Russia)
+location = "ash"
+
+#-------------------------------------------------------------------------------
+# Rust Server Settings
+#-------------------------------------------------------------------------------
+server_hostname = "My Rust Server [2x|PVP]"
+max_players     = 50
+world_size      = 3500
+server_seed     = 12345
+
+#-------------------------------------------------------------------------------
+# Optional: Project naming
+#-------------------------------------------------------------------------------
+project_name = "rust-server"
+environment  = "production"
+ssh_key_name = "rust-server-key"

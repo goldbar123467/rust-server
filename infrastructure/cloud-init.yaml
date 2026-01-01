@@ -1,0 +1,129 @@
+#cloud-config
+# Rust Dedicated Server - Cloud-Init Bootstrap
+# This runs on first boot to set up the server
+
+hostname: rust-server
+
+# Update and upgrade packages
+package_update: true
+package_upgrade: true
+
+# Install required packages
+packages:
+  - curl
+  - wget
+  - unzip
+  - tar
+  - htop
+  - iotop
+  - net-tools
+  - ca-certificates
+  - git
+  - screen
+
+# Add 32-bit architecture and install SteamCMD dependencies
+runcmd:
+  # Enable 32-bit architecture
+  - dpkg --add-architecture i386
+  - apt-get update
+  - apt-get install -y lib32gcc-s1 lib32stdc++6 libsdl2-2.0-0:i386
+
+  # Create rust user
+  - useradd -m -s /bin/bash rust
+  - usermod -aG sudo rust
+  - echo "rust ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers.d/rust
+
+  # Create swap file (4GB)
+  - fallocate -l 4G /swapfile
+  - chmod 600 /swapfile
+  - mkswap /swapfile
+  - swapon /swapfile
+  - echo '/swapfile none swap sw 0 0' >> /etc/fstab
+
+  # Install SteamCMD
+  - mkdir -p /home/rust/steamcmd
+  - cd /home/rust/steamcmd && curl -sqL "https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz" | tar zxvf -
+  - chown -R rust:rust /home/rust/steamcmd
+
+  # Install Rust Dedicated Server
+  - sudo -u rust /home/rust/steamcmd/steamcmd.sh +force_install_dir /home/rust/rust_server +login anonymous +app_update 258550 validate +quit
+
+  # Install Oxide/uMod
+  - cd /home/rust/rust_server && wget -O /tmp/oxide.zip https://umod.org/games/rust/download
+  - cd /home/rust/rust_server && unzip -o /tmp/oxide.zip
+  - rm -f /tmp/oxide.zip
+  - chown -R rust:rust /home/rust/rust_server
+
+  # Create server directories
+  - mkdir -p /home/rust/rust_server/server/main/cfg
+  - mkdir -p /home/rust/rust_server/oxide/{config,data,plugins,logs}
+  - chown -R rust:rust /home/rust/rust_server
+
+  # Create start script
+  - |
+    cat > /home/rust/start.sh << 'STARTSCRIPT'
+    #!/bin/bash
+    cd /home/rust/rust_server
+    export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:$(pwd)/RustDedicated_Data/Plugins/x86_64
+    ./RustDedicated -batchmode \
+      +server.hostname "${server_hostname}" \
+      +server.port 28015 \
+      +server.queryport 28082 \
+      +rcon.port 28016 \
+      +rcon.password "${rcon_password}" \
+      +rcon.web 1 \
+      +server.identity "main" \
+      +server.maxplayers ${max_players} \
+      +server.worldsize ${world_size} \
+      +server.seed ${server_seed} \
+      +server.saveinterval 300 \
+      +server.tickrate 30 \
+      +server.secure 1
+    STARTSCRIPT
+  - chmod +x /home/rust/start.sh
+  - chown rust:rust /home/rust/start.sh
+
+  # Create systemd service
+  - |
+    cat > /etc/systemd/system/rust-server.service << 'SYSTEMD'
+    [Unit]
+    Description=Rust Dedicated Server
+    After=network.target
+
+    [Service]
+    Type=simple
+    User=rust
+    WorkingDirectory=/home/rust/rust_server
+    ExecStart=/home/rust/start.sh
+    Restart=on-failure
+    RestartSec=10
+    LimitNOFILE=100000
+
+    [Install]
+    WantedBy=multi-user.target
+    SYSTEMD
+  - systemctl daemon-reload
+  - systemctl enable rust-server
+
+  # Set proper permissions
+  - chown -R rust:rust /home/rust
+
+  # Start the server
+  - systemctl start rust-server
+
+# Write files
+write_files:
+  - path: /etc/motd
+    content: |
+      ========================================
+       Rust Dedicated Server - Hetzner Cloud
+       
+       Server: ${server_hostname}
+       Players: ${max_players}
+       
+       Commands:
+         sudo systemctl status rust-server
+         sudo journalctl -u rust-server -f
+      ========================================
+
+final_message: "Rust server setup complete after $UPTIME seconds"
