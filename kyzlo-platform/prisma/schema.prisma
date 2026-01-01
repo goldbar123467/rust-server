@@ -1,0 +1,219 @@
+// Kyzlo Platform Database Schema
+// PostgreSQL with Prisma ORM
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================================
+// Users & Authentication
+// ============================================================================
+
+model User {
+  id            String    @id @default(cuid())
+  steamId       String    @unique
+  steamName     String
+  steamAvatar   String?
+  email         String?
+  
+  // Timestamps
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  lastLoginAt   DateTime?
+  
+  // Relations
+  purchases     Purchase[]
+  entitlements  Entitlement[]
+  
+  @@index([steamId])
+}
+
+// ============================================================================
+// Items & Catalog
+// ============================================================================
+
+model Item {
+  id            String    @id @default(cuid())
+  slug          String    @unique
+  name          String
+  description   String?
+  
+  // Pricing
+  priceUsd      Int       // Price in cents
+  
+  // Item type
+  type          ItemType
+  
+  // For kits/packages
+  contents      Json?     // Array of item grants
+  
+  // Display
+  imageUrl      String?
+  featured      Boolean   @default(false)
+  
+  // Availability
+  active        Boolean   @default(true)
+  availableFrom DateTime?
+  availableUntil DateTime?
+  
+  // Timestamps
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  
+  // Relations
+  purchases     Purchase[]
+  
+  @@index([slug])
+  @@index([type])
+  @@index([active])
+}
+
+enum ItemType {
+  KIT           // One-time item kit
+  VIP           // VIP subscription tier
+  SKIN          // Cosmetic skin
+  CURRENCY      // In-game currency
+  SUBSCRIPTION  // Recurring subscription
+}
+
+// ============================================================================
+// Purchases & Payments
+// ============================================================================
+
+model Purchase {
+  id                String    @id @default(cuid())
+  
+  // Relations
+  userId            String
+  user              User      @relation(fields: [userId], references: [id])
+  itemId            String
+  item              Item      @relation(fields: [itemId], references: [id])
+  
+  // Stripe
+  stripeSessionId   String?   @unique
+  stripePaymentId   String?
+  
+  // Amount
+  amountUsd         Int       // Amount in cents
+  currency          String    @default("usd")
+  
+  // Status
+  status            PurchaseStatus @default(PENDING)
+  
+  // Timestamps
+  createdAt         DateTime  @default(now())
+  completedAt       DateTime?
+  
+  // Relations
+  entitlements      Entitlement[]
+  
+  @@index([userId])
+  @@index([stripeSessionId])
+  @@index([status])
+}
+
+enum PurchaseStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  REFUNDED
+}
+
+// ============================================================================
+// Entitlements & Delivery
+// ============================================================================
+
+model Entitlement {
+  id            String    @id @default(cuid())
+  
+  // Relations
+  userId        String
+  user          User      @relation(fields: [userId], references: [id])
+  purchaseId    String?
+  purchase      Purchase? @relation(fields: [purchaseId], references: [id])
+  
+  // What was granted
+  grantType     GrantType
+  grantData     Json      // Item-specific data (commands, amounts, etc.)
+  
+  // Status
+  status        EntitlementStatus @default(PENDING)
+  
+  // For subscriptions
+  expiresAt     DateTime?
+  
+  // Delivery tracking
+  deliveredAt   DateTime?
+  deliveryError String?
+  retryCount    Int       @default(0)
+  
+  // Timestamps
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  
+  @@index([userId])
+  @@index([status])
+  @@index([expiresAt])
+}
+
+enum GrantType {
+  ITEM_KIT      // Give items via RCON
+  VIP_ROLE      // Add to VIP group
+  CURRENCY      // Add in-game currency
+  PERMISSION    // Grant permission
+}
+
+enum EntitlementStatus {
+  PENDING       // Awaiting delivery
+  DELIVERED     // Successfully delivered
+  FAILED        // Delivery failed
+  EXPIRED       // Subscription expired
+  REVOKED       // Manually revoked
+}
+
+// ============================================================================
+// Events & Scheduling
+// ============================================================================
+
+model ScheduledEvent {
+  id            String    @id @default(cuid())
+  
+  // Event details
+  name          String
+  type          EventType
+  data          Json      // Event-specific configuration
+  
+  // Scheduling
+  scheduledFor  DateTime
+  executedAt    DateTime?
+  
+  // Status
+  status        EventStatus @default(SCHEDULED)
+  error         String?
+  
+  // Timestamps
+  createdAt     DateTime  @default(now())
+  
+  @@index([scheduledFor])
+  @@index([status])
+}
+
+enum EventType {
+  WIPE          // Server wipe
+  DROP          // Item drop event
+  SALE          // Sale activation
+  ANNOUNCEMENT  // Server announcement
+}
+
+enum EventStatus {
+  SCHEDULED
+  EXECUTING
+  COMPLETED
+  FAILED
+  CANCELLED
+}

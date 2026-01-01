@@ -1,0 +1,4 @@
+# Backend API - structure:
+# routes/     - API endpoint handlers
+# services/   - Business logic (payments, entitlements, delivery)
+# lib/        - Shared utilities (rcon, validation, etc.)

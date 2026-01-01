@@ -1,0 +1,2 @@
+# Next.js frontend - to be scaffolded with:
+# npx create-next-app@latest . --typescript --tailwind --eslint --app --src-dir --import-alias "@/*"

@@ -1,0 +1,3 @@
+# Background workers - structure:
+# delivery/   - Item delivery worker (processes entitlement queue)
+# events/     - Event scheduler (scheduled drops, wipes, etc.)

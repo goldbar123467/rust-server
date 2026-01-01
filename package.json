@@ -1,0 +1,28 @@
+{
+  "name": "kyzlo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Premium Rust Gaming Platform - Server infrastructure, web platform, and item economy",
+  "repository": {
+    "type": "git",
+    "url": "git@github.com:goldbar123467/rust-server.git"
+  },
+  "workspaces": [
+    "kyzlo-platform/*",
+    "shared"
+  ],
+  "scripts": {
+    "dev": "pnpm -r dev",
+    "build": "pnpm -r build",
+    "lint": "pnpm -r lint",
+    "test": "pnpm -r test",
+    "clean": "pnpm -r clean"
+  },
+  "devDependencies": {
+    "typescript": "^5.3.0"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=8.0.0"
+  }
+}
